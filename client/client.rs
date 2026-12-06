@@ -17,7 +17,7 @@ async fn main() {
     let priv_key = PrivateKey::generate();
     let pub_key = PublicKey::from(&priv_key);
     
-    write.send(Message::Text(format!("{:?}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation")).into())).await.expect("publick key error");
+    write.send(Message::Text(pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation").into())).await.expect("publick key error");
 
-    println!("{:?}", pub_key);
+    println!("{}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
 }
