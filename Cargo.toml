@@ -1,0 +1,17 @@
+[package]
+name = "client"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rand = "0.8"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
+
+[[bin]]
+name = "client"
+path = "client/client.rs"
+
+[[bin]]
+name = "server"
+path = "server/server.rs"
+
