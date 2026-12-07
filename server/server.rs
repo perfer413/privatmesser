@@ -58,13 +58,6 @@ async fn addcl(
     println!("client {} is off", peer_addr);
 }  
 
-//расшифровка
-fn decrypting(pub_key: &PrivateKey, message: &[u8]) -> String {
-    let decrypted_bytes = pub_key.decrypt(Pkcs1v15Encrypt, message).expect("error convertation key");
-    let decmes = String::from_utf8(decrypted_bytes);
-    return decmes.expect("error return");
-}
-
 //кодирование(первоначальное для ключа)
 fn encrypting(input_mes: &str, message: &str) -> Vec<u8> {
     let mut rng = rand::rng();
