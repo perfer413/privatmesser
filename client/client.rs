@@ -1,5 +1,5 @@
 //client
-use rsa::{Generate, PrivateKey, PublicKey};
+use rsa::{Generate, PrivateKey, PublicKey, Pkcs1v15Encrypt};
 use futures::{SinkExt, StreamExt};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use rsa::pkcs8::{EncodePublicKey, LineEnding};
@@ -16,8 +16,28 @@ async fn main() {
 
     let priv_key = PrivateKey::generate();
     let pub_key = PublicKey::from(&priv_key);
-    
-    write.send(Message::Text(pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation").into())).await.expect("publick key error");
+    let pub_key_modif = format!( "00 {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
 
-    println!("{}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+    write.send(Message::Text(pub_key_modif.into())).await.expect("publick key error");
+
+    while true {
+        let b = read.next().await.unwrap().unwrap().into_data();
+        let a = decrypting(&priv_key, &b);
+        println!("{}", a);
+    }
+
+}
+
+//расшифровка
+fn decrypting(priv_key: &PrivateKey, message: &[u8]) -> String {
+    let decrypted_bytes = priv_key.decrypt(Pkcs1v15Encrypt, message).expect("error convertation key");
+    let decmes = String::from_utf8(decrypted_bytes);
+    return decmes.expect("error return");
+}
+
+//кодирование
+fn encrypting(pub_key: &PublicKey, message: &str) -> Vec<u8> {
+    let mut rng = rand::rng();
+    let encrypted_message = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, message.as_bytes()).expect("error rsa");
+    return encrypted_message;
 }

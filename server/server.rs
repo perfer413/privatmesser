@@ -1,7 +1,7 @@
 //server
 use std::net::SocketAddr;
-use rsa::{Generate, PrivateKey, PublicKey};
-use rsa::pkcs8::{EncodePublicKey, LineEnding};
+use rsa::pkcs8::{LineEnding, DecodePublicKey};
+use rsa::{PublicKey, Pkcs1v15Encrypt, Generate, PrivateKey};
 use futures::{SinkExt, StreamExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::broadcast;
@@ -37,7 +37,16 @@ async fn addcl(
         tokio::select! {
             Some(Ok(msg)) = read.next() => {
                 if msg.is_text() || msg.is_binary() {
-                    println!("{:?}", msg.clone())
+                    let input_mes = msg.to_text().expect("error message");
+                    println!("{}", input_mes);
+                    if input_mes.len() >= 2{
+                        let indificator = &input_mes[0..3];
+                        if indificator == "00 " {
+                            let pub_key = PublicKey::from_public_key_pem(&input_mes[3..]).expect("error key is not in format");
+                            let all_ok = "all ok";
+                            write.send(Message::Binary(encrypting(input_mes, all_ok).into())).await;
+                        }
+                    }
                 } else if msg.is_close() {
                     break;
                 }
@@ -47,4 +56,19 @@ async fn addcl(
     }
 
     println!("client {} is off", peer_addr);
-}                        
+}  
+
+//расшифровка
+fn decrypting(pub_key: &PrivateKey, message: &[u8]) -> String {
+    let decrypted_bytes = pub_key.decrypt(Pkcs1v15Encrypt, message).expect("error convertation key");
+    let decmes = String::from_utf8(decrypted_bytes);
+    return decmes.expect("error return");
+}
+
+//кодирование(первоначальное для ключа)
+fn encrypting(input_mes: &str, message: &str) -> Vec<u8> {
+    let mut rng = rand::rng();
+    let pub_key = PublicKey::from_public_key_pem(&input_mes[3..]).expect("error key is not in format");
+    let encrypted_message = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, message.as_bytes()).expect("error rsa");
+    return encrypted_message;
+}
