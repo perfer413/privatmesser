@@ -3,6 +3,8 @@ use rsa::{Generate, PrivateKey, PublicKey, Pkcs1v15Encrypt};
 use futures::{SinkExt, StreamExt};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use rsa::pkcs8::{EncodePublicKey, LineEnding};
+use std::io;
+
 
 #[tokio::main]
 async fn main() {
@@ -16,14 +18,20 @@ async fn main() {
 
     let priv_key = PrivateKey::generate();
     let pub_key = PublicKey::from(&priv_key);
-    let pub_key_modif = format!( "00 {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+    let pub_key_modif = format!( "000 {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
 
     write.send(Message::Text(pub_key_modif.into())).await.expect("publick key error");
 
+    let b = read.next().await.unwrap().unwrap().into_data();
+    let a = decrypting(&priv_key, &b);
+    println!("{}", a);
+    let mut username = String::new();
+    username = "001 ".to_string();
+    io::stdin().read_line(&mut username).expect("Failed to read line");
+    write.send(Message::Text(username.into())).await.expect("username error");
+
     while true {
-        let b = read.next().await.unwrap().unwrap().into_data();
-        let a = decrypting(&priv_key, &b);
-        println!("{}", a);
+
     }
 
 }

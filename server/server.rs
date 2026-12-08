@@ -39,13 +39,16 @@ async fn addcl(
                 if msg.is_text() || msg.is_binary() {
                     let input_mes = msg.to_text().expect("error message");
                     println!("{}", input_mes);
-                    if input_mes.len() >= 2{
-                        let indificator = &input_mes[0..3];
-                        if indificator == "00 " {
-                            let pub_key = PublicKey::from_public_key_pem(&input_mes[3..]).expect("error key is not in format");
+                    if input_mes.len() >= 4{
+                        let indificator = &input_mes[0..4];
+                        if indificator == "000 " {
                             let all_ok = "all ok";
                             write.send(Message::Binary(encrypting(input_mes, all_ok).into())).await;
                         }
+                        else if indificator == "001 "{
+                            println!("username: {}", &input_mes[4..])
+                        }
+                        
                     }
                 } else if msg.is_close() {
                     break;
@@ -58,10 +61,10 @@ async fn addcl(
     println!("client {} is off", peer_addr);
 }  
 
-//кодирование(первоначальное для ключа)
+//кодирование
 fn encrypting(input_mes: &str, message: &str) -> Vec<u8> {
     let mut rng = rand::rng();
-    let pub_key = PublicKey::from_public_key_pem(&input_mes[3..]).expect("error key is not in format");
+    let pub_key = PublicKey::from_public_key_pem(&input_mes[4..]).expect("error key is not in format");
     let encrypted_message = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, message.as_bytes()).expect("error rsa");
     return encrypted_message;
 }
