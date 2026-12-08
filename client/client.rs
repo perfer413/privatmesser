@@ -18,17 +18,15 @@ async fn main() {
 
     let priv_key = PrivateKey::generate();
     let pub_key = PublicKey::from(&priv_key);
-    let pub_key_modif = format!( "000 {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+    let mut username = String::new();
+    io::stdin().read_line(&mut username).expect("Failed to read line");
+    let pub_key_modif = format!( "000 {} {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"), username);
 
     write.send(Message::Text(pub_key_modif.into())).await.expect("publick key error");
 
     let b = read.next().await.unwrap().unwrap().into_data();
     let a = decrypting(&priv_key, &b);
     println!("{}", a);
-    let mut username = String::new();
-    username = "001 ".to_string();
-    io::stdin().read_line(&mut username).expect("Failed to read line");
-    write.send(Message::Text(username.into())).await.expect("username error");
 
     while true {
 

@@ -44,11 +44,9 @@ async fn addcl(
                         if indificator == "000 " {
                             let all_ok = "all ok";
                             write.send(Message::Binary(encrypting(input_mes, all_ok).into())).await;
-                        }
-                        else if indificator == "001 "{
-                            println!("username: {}", &input_mes[4..])
-                        }
-                        
+                            let username = &input_mes[630..];
+                            println!("username : {}", username)
+                        }                        
                     }
                 } else if msg.is_close() {
                     break;
@@ -64,7 +62,7 @@ async fn addcl(
 //кодирование
 fn encrypting(input_mes: &str, message: &str) -> Vec<u8> {
     let mut rng = rand::rng();
-    let pub_key = PublicKey::from_public_key_pem(&input_mes[4..]).expect("error key is not in format");
+    let pub_key = PublicKey::from_public_key_pem(&input_mes[4..629]).expect("error key is not in format");
     let encrypted_message = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, message.as_bytes()).expect("error rsa");
     return encrypted_message;
 }
