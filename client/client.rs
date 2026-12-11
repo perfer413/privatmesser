@@ -39,9 +39,20 @@ async fn main() {
     println!("напиши свой тэг или тэг который хочешь");
     io::stdin().read_line(&mut username).expect("Failed to read line");
     println!("напиши пароль");
-    io::stdin().read_line(&mut username).expect("Failed to read line");
-    let authentication = format!("{} {} {}", auth, username, paswd);
+    io::stdin().read_line(&mut paswd).expect("Failed to read line");
+    let authentication = format!("{} {} {}", auth.trim(), username.trim(), paswd.trim());
+    println!("{}", authentication);
 
+    let auth_in_msg = encrypting(&pub_key_server, &authentication);
+    //vec добавляет начальные байты для проверки
+    let mut msg_to_auth = vec![b'0' , b'0', b'1'];
+    //добавляем сами пороли
+    msg_to_auth.extend(auth_in_msg);
+    write.send(Message::Binary(msg_to_auth.into())).await;
+
+    loop {
+        
+    }
 }
 
 //расшифровка

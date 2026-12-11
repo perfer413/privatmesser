@@ -34,32 +34,35 @@ async fn addcl(
     let Ok(ws_stream) = accept_async(stream).await else { return };
     let (mut write, mut read) = ws_stream.split();
 
+    let priv_key = PrivateKey::generate();
+    let pub_key = PublicKey::from(&priv_key);
+    let pub_key_modif = format!( "{}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+
     loop {
         tokio::select! {
             Some(Ok(msg)) = read.next() => {
                 if msg.is_text() || msg.is_binary() {
-                    let input_mes = msg.to_text().expect("error message");
-                    println!("{}", input_mes);
-                    //ключи сервера
-                    let priv_key = PrivateKey::generate();
-                    let pub_key = PublicKey::from(&priv_key);
-                    let pub_key_modif = format!( "{}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+                    let input_mes = msg.into_data();
+                    println!("{:?}", input_mes);
 
-                    loop {
-                        if input_mes.len() >= 4{
-                            let indificator = &input_mes[0..4];
-                            if indificator == "000 " {
-                                let pub_key_client = PublicKey::from_public_key_pem(&input_mes[4..]).expect("error key is not in format");
-                                let pub_key_modif = format!( "000 {}", pub_key_client.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
-                                let pub_key_serv_modif = pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation");
-                                let all_ok = "all ok";
-                                write.send(Message::Text(pub_key_serv_modif.clone().into())).await.expect("publick key error");
-                                let b = read.next().await.unwrap().unwrap().into_data();
-                                let a = decrypting(&priv_key, &b);
-                                println!("{}", a)
-                            }                        
+                    if input_mes.len() >= 4{
+                        let indificator = &input_mes[0..4];
+                        if indificator == b"000 " {
+                            let pub_key_client = PublicKey::from_public_key_pem(std::str::from_utf8(&input_mes[4..]).expect("invalid utf8")).expect("error key is not in format");
+                            let pub_key_modif = format!( "000 {}", pub_key_client.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+                            let pub_key_serv_modif = pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation");
+                            let all_ok = "all ok";
+                            write.send(Message::Text(pub_key_serv_modif.clone().into())).await.expect("publick key error");
+                            let b = read.next().await.unwrap().unwrap().into_data();
+                            let a = decrypting(&priv_key, &b);
+                            println!("{}", a)
                         }
+                        else if indificator == b"001 " {
+                            let authentication = decrypting(&priv_key, &input_mes[4..]);
+                            println!("{:?}", authentication);
+                        }                        
                     }
+
                 } else if msg.is_close() {
                     break;
                 }
