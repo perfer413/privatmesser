@@ -6,6 +6,7 @@ use futures::{SinkExt, StreamExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::broadcast;
 use tokio_tungstenite::{accept_async, tungstenite::Message};
+use rsa::pkcs8::EncodePublicKey;
 
 #[tokio::main]
 async fn main() {
@@ -39,14 +40,25 @@ async fn addcl(
                 if msg.is_text() || msg.is_binary() {
                     let input_mes = msg.to_text().expect("error message");
                     println!("{}", input_mes);
-                    if input_mes.len() >= 4{
-                        let indificator = &input_mes[0..4];
-                        if indificator == "000 " {
-                            let all_ok = "all ok";
-                            write.send(Message::Binary(encrypting(input_mes, all_ok).into())).await;
-                            let username = &input_mes[630..];
-                            println!("username : {}", username)
-                        }                        
+                    //ключи сервера
+                    let priv_key = PrivateKey::generate();
+                    let pub_key = PublicKey::from(&priv_key);
+                    let pub_key_modif = format!( "{}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+
+                    loop {
+                        if input_mes.len() >= 4{
+                            let indificator = &input_mes[0..4];
+                            if indificator == "000 " {
+                                let pub_key_client = PublicKey::from_public_key_pem(&input_mes[4..]).expect("error key is not in format");
+                                let pub_key_modif = format!( "000 {}", pub_key_client.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
+                                let pub_key_serv_modif = pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation");
+                                let all_ok = "all ok";
+                                write.send(Message::Text(pub_key_serv_modif.clone().into())).await.expect("publick key error");
+                                let b = read.next().await.unwrap().unwrap().into_data();
+                                let a = decrypting(&priv_key, &b);
+                                println!("{}", a)
+                            }                        
+                        }
                     }
                 } else if msg.is_close() {
                     break;
@@ -60,9 +72,15 @@ async fn addcl(
 }  
 
 //кодирование
-fn encrypting(input_mes: &str, message: &str) -> Vec<u8> {
+fn encrypting(pub_key: &PublicKey, message: &str) -> Vec<u8> {
     let mut rng = rand::rng();
-    let pub_key = PublicKey::from_public_key_pem(&input_mes[4..629]).expect("error key is not in format");
     let encrypted_message = pub_key.encrypt(&mut rng, Pkcs1v15Encrypt, message.as_bytes()).expect("error rsa");
     return encrypted_message;
+}
+
+//расшифровка
+fn decrypting(priv_key: &PrivateKey, message: &[u8]) -> String {
+    let decrypted_bytes = priv_key.decrypt(Pkcs1v15Encrypt, message).expect("error convertation key");
+    let decmes = String::from_utf8(decrypted_bytes);
+    return decmes.expect("error return");
 }

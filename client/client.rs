@@ -2,7 +2,7 @@
 use rsa::{Generate, PrivateKey, PublicKey, Pkcs1v15Encrypt};
 use futures::{SinkExt, StreamExt};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
-use rsa::pkcs8::{EncodePublicKey, LineEnding};
+use rsa::pkcs8::{DecodePublicKey, EncodePublicKey, LineEnding};
 use std::io;
 
 
@@ -18,19 +18,29 @@ async fn main() {
 
     let priv_key = PrivateKey::generate();
     let pub_key = PublicKey::from(&priv_key);
+    let mut auth = String::new();
     let mut username = String::new();
-    io::stdin().read_line(&mut username).expect("Failed to read line");
-    let pub_key_modif = format!( "000 {} {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"), username);
+    let mut paswd = String::new();
+    let pub_key_modif = format!( "000 {}", pub_key.to_public_key_pem(LineEnding::LF).expect("publick key is not convertation"));
 
     write.send(Message::Text(pub_key_modif.into())).await.expect("publick key error");
 
-    let b = read.next().await.unwrap().unwrap().into_data();
-    let a = decrypting(&priv_key, &b);
-    println!("{}", a);
+    let server_key = read.next().await.unwrap().unwrap().into_text().expect("error message");
+    let pub_key_server = PublicKey::from_public_key_pem(&server_key).expect("error key is not in format");
 
-    while true {
+    println!("{}", server_key);
 
-    }
+    let all_ok = "all ok";
+    write.send(Message::Binary(encrypting(&pub_key_server, all_ok).into())).await;
+    println!("{}", all_ok);
+
+    println!("1 - регистрация, 2 - вход");
+    io::stdin().read_line(&mut auth).expect("Failed to read line");
+    println!("напиши свой тэг или тэг который хочешь");
+    io::stdin().read_line(&mut username).expect("Failed to read line");
+    println!("напиши пароль");
+    io::stdin().read_line(&mut username).expect("Failed to read line");
+    let authentication = format!("{} {} {}", auth, username, paswd);
 
 }
 
