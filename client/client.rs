@@ -45,7 +45,7 @@ async fn main() {
 
     let auth_in_msg = encrypting(&pub_key_server, &authentication);
     //vec добавляет начальные байты для проверки
-    let mut msg_to_auth = vec![b'0' , b'0', b'1'];
+    let mut msg_to_auth = vec![b'0' , b'0', b'1', b' '];
     //добавляем сами пороли
     msg_to_auth.extend(auth_in_msg);
     write.send(Message::Binary(msg_to_auth.into())).await;
