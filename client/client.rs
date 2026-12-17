@@ -13,11 +13,8 @@ async fn main() {
 
     let Ok((secret_key, publick_key)) = generate_keypair(AsymmetricAlgorithm::MlKem768) else { todo!() };
 
-    let tls_connector = native_tls::TlsConnector::builder()
-        .danger_accept_invalid_certs(true)
-        .build()
-        .expect("tls connector failed");
-
+    let tls_connector = native_tls::TlsConnector::builder().danger_accept_invalid_certs(true).build().expect("tls connector failed");
+    
     let connector = Connector::NativeTls(tls_connector);
 
     let (ws_stream, _response) = connect_async_tls_with_config(
