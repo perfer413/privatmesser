@@ -7,9 +7,13 @@ edition = "2024"
 futures = "0.3.34"
 rand = "0.10"
 ecies-post-quantum = "0.1.2"
-rsa = { version = "0.10.0", features = ["pkcs1v15"] }
+tokio-rustls = "0.26"
+rustls-pemfile = "2.0"
 tokio = { version = "1.54.1", features = ["full"] }
-tokio-tungstenite = "0.30.0"
+tokio-tungstenite = { version = "0.26", features = ["native-tls"] }
+tokio-native-tls = "0.3"
+native-tls = "0.2"
+rcgen = "0.13"
 
 [[bin]]
 name = "client"
