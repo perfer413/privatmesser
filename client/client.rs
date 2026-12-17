@@ -8,23 +8,20 @@ use std::io;
 
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let url = "wss://localhost:8080";
 
     let Ok((secret_key, publick_key)) = generate_keypair(AsymmetricAlgorithm::MlKem768) else { todo!() };
 
-    let tls_connector = native_tls::TlsConnector::builder().danger_accept_invalid_certs(true).build().expect("tls connector failed");
+    let cert = native_tls::Certificate::from_pem(
+        include_bytes!("../server-cert.pem")
+    )?;
+
+    let tls_connector = native_tls::TlsConnector::builder().add_root_certificate(cert).build()?;
     
     let connector = Connector::NativeTls(tls_connector);
 
-    let (ws_stream, _response) = connect_async_tls_with_config(
-        url,
-        None,
-        false,
-        Some(connector),
-    )
-    .await
-    .expect("server is not connect");
+    let (ws_stream, _response) = connect_async_tls_with_config(url,None,false,Some(connector),).await.expect("server is not connect");
 
     let (mut write, mut read) = ws_stream.split();
 
@@ -63,4 +60,5 @@ async fn main() {
     pub_key_input.extend_from_slice(&encrypt(server_key, authentication).expect("encryption failed"));
     write.send(pub_key_input.clone().into()).await.expect("publick key error");
 
+    Ok(())
 }

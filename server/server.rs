@@ -12,15 +12,16 @@ use native_tls::Identity;
 use tokio_native_tls::{TlsAcceptor, TlsStream};
 
 #[tokio::main]
-async fn main() {
-    let listener = TcpListener::bind("localhost:8080").await.unwrap();
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let listener = TcpListener::bind("0.0.0.0:8080").await?;
     let (tx, _rx) = broadcast::channel::<(SocketAddr, Message)>(100);
 
-    let certified = generate_simple_self_signed(vec!["localhost".to_string()]).expect("cert gen failed");
-    let cert_pem = certified.cert.pem();
-    let key_pem = certified.key_pair.serialize_pem();
+    let cert_pem = std::fs::read("server-cert.pem").expect("cannot read server certificate");
+    let key_pem = std::fs::read("server-key.pem").expect("cannot read server private key");
 
-    let identity = Identity::from_pkcs8(cert_pem.as_bytes(), key_pem.as_bytes()).expect("identity failed");
+    let identity = Identity::from_pkcs8(&cert_pem, &key_pem)
+        .expect("cannot load server identity");
+
     let acceptor = TlsAcceptor::from(
         native_tls::TlsAcceptor::new(identity).expect("tls acceptor failed")
     );
@@ -37,6 +38,8 @@ async fn main() {
             }
         });
     }
+
+    Ok(())
 }
 
 async fn addcl(
